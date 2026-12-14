@@ -1,7 +1,7 @@
 // Command cfgenv prints the configuration the dkigo images are built with as
 // shell assignments for bin/build.sh and bin/push.sh to evaluate:
 //
-//	C42_BLD_GO_VERSION='1.26.2'
+//	C42_BLD_GO_VERSION='1.26.12'
 //	C42_REG_REPO='ghcr.io/ctx42'
 //
 // It reads configs/project.conf and applies the environment the way gomake

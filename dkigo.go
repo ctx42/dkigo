@@ -13,7 +13,7 @@
 //
 // Import it as github.com/ctx42/dkigo:
 //
-//	goVer := dkigo.CfgGet("C42_BLD_GO_VERSION") // e.g. "1.26.2"
+//	goVer := dkigo.CfgGet("C42_BLD_GO_VERSION") // e.g. "1.26.12"
 //	for key, val := range dkigo.CfgAll() {
 //		fmt.Printf("--build-arg\n%s=%s\n", key, val)
 //	}
