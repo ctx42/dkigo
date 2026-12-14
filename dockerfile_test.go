@@ -113,3 +113,24 @@ func Test_Dockerfile_anyUserHome(t *testing.T) {
 	want := "\nENV HOME=\"$C42_CTR_ROOT/home\"\n"
 	assert.True(t, strings.HasSuffix(have, want))
 }
+
+func Test_Dockerfile_baseUserTools(t *testing.T) {
+	// The services' own stages add their users with useradd, which AlmaLinux
+	// 10 minimal no longer ships. The runtime base installs it after the CA
+	// store is copied in, so the install works behind a TLS-intercepting
+	// proxy.
+
+	// --- Given ---
+	dkf := oskit.ReadFileStr(t, "Dockerfile")
+
+	// --- When ---
+	_, have, found := strings.Cut(dkf, "\nFROM $C42_BLD_IMG_RUNTIME AS base\n")
+
+	// --- Then ---
+	assert.True(t, found)
+	base, _, _ := strings.Cut(have, "\nFROM ")
+	hCA := strings.Index(base, "\nCOPY --from=base-builder /etc/pki /etc/pki\n")
+	hRun := strings.Index(base, "\nRUN microdnf -y install shadow-utils && \\\n")
+	assert.NotEqual(t, -1, hCA)
+	assert.True(t, hRun > hCA)
+}

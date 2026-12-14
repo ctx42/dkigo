@@ -290,7 +290,8 @@ RUN microdnf -y install ca-certificates wget && \
 # ==============================================================================
 # Runtime base on almalinux minimal: bash, coreutils, tzdata, microdnf and
 # shadow-utils, so a service's own stage can install packages and add its
-# user; the CA store and tini come from "base-builder".
+# user; the CA store and tini come from "base-builder". AlmaLinux 10 minimal
+# images lack shadow-utils, so it is installed here.
 # NOTE: This is the image you want to use instead of "src-base".
 # ==============================================================================
 FROM $C42_BLD_IMG_RUNTIME AS base
@@ -356,6 +357,11 @@ RUN mkdir -p $C42_CTR_ROOT && chmod go+rwx $C42_CTR_ROOT && \
 # The CA trust store with the project's certificates and a static init.
 COPY --from=base-builder /etc/pki /etc/pki
 COPY --from=base-builder /tini $C42_CTR_BIN/tini
+
+# useradd and groupadd, installed after the CA store is copied in so the
+# install works behind a TLS-intercepting proxy.
+RUN microdnf -y install shadow-utils && \
+    microdnf -y clean all
 
 # Set the mode: a build from the Go module cache gets read-only files.
 COPY --chmod=0755 scripts/keep_ctr_alive.sh $C42_CTR_BIN
