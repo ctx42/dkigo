@@ -1,3 +1,7 @@
+## v0.14.0 (Mon, 14 Dec 2026 12:50:04 UTC)
+- build: update Go, gomake and golangci-lint.
+- feat: build the images on AlmaLinux 10.3.
+
 ## v0.13.4 (Tue, 24 Nov 2026 15:57:57 UTC)
 - fix(build): match gomake and gmtask versions to go.mod.
 
