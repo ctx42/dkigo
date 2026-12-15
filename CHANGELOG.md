@@ -1,3 +1,7 @@
+## v0.15.0 (Tue, 15 Dec 2026 10:21:07 UTC)
+- build: pin AlmaLinux images to 10.3-minimal-20261116.
+- fix: install tzdata and upgrade packages in the AlmaLinux images.
+
 ## v0.14.0 (Mon, 14 Dec 2026 12:50:04 UTC)
 - build: update Go, gomake and golangci-lint.
 - feat: build the images on AlmaLinux 10.3.
