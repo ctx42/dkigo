@@ -120,7 +120,8 @@ RUN mkdir -p $C42_CTR_ROOT && \
     echo 'alias ll="ls -al"' >> /etc/profile.d/ctx42.sh
 
 ARG C42_BLD_TINI_VERSION
-RUN microdnf -y install wget && \
+RUN microdnf -y upgrade && \
+    microdnf -y install wget tzdata && \
     wget https://github.com/krallin/tini/releases/download/$C42_BLD_TINI_VERSION/tini-static-amd64 -O $C42_CTR_BIN/tini && \
     chmod +x $C42_CTR_BIN/tini && \
     microdnf -y clean all
@@ -281,17 +282,21 @@ RUN --mount=type=bind,from=project-ca,source=/ca,target=/ca \
         update-ca-trust extract; \
     fi
 
+# Upgrade the packages first, so "base" gets the current CA store.
 ARG C42_BLD_TINI_VERSION
-RUN microdnf -y install ca-certificates wget && \
+RUN microdnf -y upgrade && \
+    microdnf -y install ca-certificates wget && \
     wget https://github.com/krallin/tini/releases/download/$C42_BLD_TINI_VERSION/tini-static-amd64 -O /tini && \
     chmod +x /tini && \
     microdnf -y clean all
 
 # ==============================================================================
-# Runtime base on almalinux minimal: bash, coreutils, tzdata, microdnf and
-# shadow-utils, so a service's own stage can install packages and add its
-# user; the CA store and tini come from "base-builder". AlmaLinux 10 minimal
-# images lack shadow-utils, so it is installed here.
+# Runtime base on almalinux minimal: bash, coreutils, microdnf, shadow-utils
+# and tzdata, so a service's own stage can install packages and add its user,
+# and services can load time zones; the CA store and tini come from
+# "base-builder". AlmaLinux 10 minimal images lack shadow-utils and tzdata, so
+# both are installed here. The packages of the base image are upgraded first,
+# so the image ships with the current security fixes.
 # NOTE: This is the image you want to use instead of "src-base".
 # ==============================================================================
 FROM $C42_BLD_IMG_RUNTIME AS base
@@ -358,9 +363,11 @@ RUN mkdir -p $C42_CTR_ROOT && chmod go+rwx $C42_CTR_ROOT && \
 COPY --from=base-builder /etc/pki /etc/pki
 COPY --from=base-builder /tini $C42_CTR_BIN/tini
 
-# useradd and groupadd, installed after the CA store is copied in so the
-# install works behind a TLS-intercepting proxy.
-RUN microdnf -y install shadow-utils && \
+# Upgrade the packages, then install useradd and groupadd, and the time zone
+# data. Run after the CA store is copied in, so it works behind a
+# TLS-intercepting proxy.
+RUN microdnf -y upgrade && \
+    microdnf -y install shadow-utils tzdata && \
     microdnf -y clean all
 
 # Set the mode: a build from the Go module cache gets read-only files.

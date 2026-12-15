@@ -130,7 +130,75 @@ func Test_Dockerfile_baseUserTools(t *testing.T) {
 	assert.True(t, found)
 	base, _, _ := strings.Cut(have, "\nFROM ")
 	hCA := strings.Index(base, "\nCOPY --from=base-builder /etc/pki /etc/pki\n")
-	hRun := strings.Index(base, "\nRUN microdnf -y install shadow-utils && \\\n")
+	hRun := strings.Index(base, "\n    microdnf -y install shadow-utils tzdata && \\\n")
+	assert.NotEqual(t, -1, hCA)
+	assert.True(t, hRun > hCA)
+}
+
+func Test_Dockerfile_baseTzdata(t *testing.T) {
+	// AlmaLinux 10 minimal images have no time zone data, so services calling
+	// time.LoadLocation panic.
+
+	// --- Given ---
+	dkf := oskit.ReadFileStr(t, "Dockerfile")
+
+	// --- When ---
+	_, have, found := strings.Cut(dkf, "\nFROM $C42_BLD_IMG_RUNTIME AS base\n")
+
+	// --- Then ---
+	assert.True(t, found)
+	base, _, _ := strings.Cut(have, "\nFROM ")
+	hCA := strings.Index(base, "\nCOPY --from=base-builder /etc/pki /etc/pki\n")
+	want := "" +
+		"\nRUN microdnf -y upgrade && \\\n" +
+		"    microdnf -y install shadow-utils tzdata && \\\n" +
+		"    microdnf -y clean all\n"
+	hRun := strings.Index(base, want)
+	assert.NotEqual(t, -1, hCA)
+	assert.True(t, hRun > hCA)
+}
+
+func Test_Dockerfile_srcBaseTzdata(t *testing.T) {
+	// Tests run in the test image may load time zones too. Its "src-base"
+	// stage upgrades its packages and installs tzdata after the project's CA
+	// certificates are trusted.
+
+	// --- Given ---
+	dkf := oskit.ReadFileStr(t, "Dockerfile")
+
+	// --- When ---
+	_, have, found := strings.Cut(dkf, "\nFROM $C42_BLD_IMG_BASE AS src-base\n")
+
+	// --- Then ---
+	assert.True(t, found)
+	src, _, _ := strings.Cut(have, "\nFROM ")
+	hCA := strings.Index(src, "update-ca-trust extract")
+	hUp := strings.Index(src, "\nRUN microdnf -y upgrade && \\\n")
+	hTz := strings.Index(src, "\n    microdnf -y install wget tzdata && \\\n")
+	assert.NotEqual(t, -1, hCA)
+	assert.True(t, hUp > hCA)
+	assert.True(t, hTz > hUp)
+	assert.Equal(t, 1, strings.Count(src, "microdnf -y upgrade"))
+}
+
+func Test_Dockerfile_baseBuilderUpgrade(t *testing.T) {
+	// The CA store of the runtime base comes from "base-builder", which
+	// upgrades its packages after the project's CA certificates are trusted.
+
+	// --- Given ---
+	dkf := oskit.ReadFileStr(t, "Dockerfile")
+
+	// --- When ---
+	_, have, found := strings.Cut(dkf, "\nFROM $C42_BLD_IMG_BASE AS base-builder\n")
+
+	// --- Then ---
+	assert.True(t, found)
+	bld, _, _ := strings.Cut(have, "\nFROM ")
+	hCA := strings.Index(bld, "update-ca-trust extract")
+	want := "" +
+		"\nRUN microdnf -y upgrade && \\\n" +
+		"    microdnf -y install ca-certificates wget && \\\n"
+	hRun := strings.Index(bld, want)
 	assert.NotEqual(t, -1, hCA)
 	assert.True(t, hRun > hCA)
 }
