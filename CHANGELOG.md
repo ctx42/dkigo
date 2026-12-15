@@ -1,3 +1,6 @@
+## v0.16.0 (Tue, 15 Dec 2026 10:27:33 UTC)
+- build: update docker CLI and buildx.
+
 ## v0.15.0 (Tue, 15 Dec 2026 10:21:07 UTC)
 - build: pin AlmaLinux images to 10.3-minimal-20261116.
 - fix: install tzdata and upgrade packages in the AlmaLinux images.
